@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<!--
+================================================================================
+CONVENTION D'ASSOCIÉS - OUAZZANE HOSPITALITY
+Application Web Éditable avec Sauvegarde Automatique
+================================================================================
+
+INSTRUCTIONS D'UTILISATION :
+1. Ouvrez ce fichier dans votre navigateur (Chrome, Firefox, Safari, Edge)
+2. Cliquez sur n'importe quel texte pour le modifier directement
+3. Les zones éditables sont mises en évidence au survol (bordure verte)
+4. Utilisez la barre d'outils en haut pour :
+   - 💾 Sauvegarder : Enregistre vos modifications dans le navigateur
+   - 🖨️ Imprimer/PDF : Imprime ou exporte en PDF la version actuelle
+   - 📥 Télécharger HTML : Télécharge le fichier HTML avec vos modifications
+   - 🔄 Restaurer : Revient à la version originale (avec confirmation)
+
+FONCTIONNALITÉS :
+- Sauvegarde automatique toutes les 2 minutes si modifications détectées
+- Chargement automatique de la dernière version au démarrage
+- Indicateur visuel "Non sauvegardé" si modifications en cours
+- Fonctionne hors ligne (aucun serveur requis)
+- Données stockées localement dans votre navigateur (localStorage)
+
+NOTE : Les données sont stockées dans le localStorage de votre navigateur.
+Elles seront perdues si vous effacez les données de navigation.
+
+Créé le : 30 Novembre 2025
+================================================================================
+-->
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convention d'Associés - Ouazzane Hospitality (Éditable)</title>
+    <style>
+        :root {
+            --bottle-green: #1B4332;
+            --bottle-green-light: #2D6A4F;
+            --bottle-green-lighter: #40916C;
+            --bottle-green-pale: #52B788;
+            --bottle-green-very-pale: #74C69D;
+            --bottle-green-bg: #D8F3DC;
+            --cream: #FEFCF3;
+            --cream-dark: #F5F1E3;
+            --text-dark: #1A1A1A;
+            --text-medium: #333333;
+            --border-light: #E0E0E0;
+            --warning-orange: #E76F51;
+            --success-green: #40916C;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            font-size: 12pt;
+            line-height: 1.6;
+            color: var(--text-dark);
+            background: linear-gradient(135deg, var(--cream) 0%, var(--cream-dark) 100%);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        /* Toolbar */
+        .toolbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, var(--bottle-green) 0%, var(--bottle-green-light) 100%);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(27, 67, 50, 0.3);
+        }
+
+        .toolbar-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .toolbar-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            backdrop-filter: blur(10px);
+        }
+
+        .toolbar-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .toolbar-btn:active {
+            transform: translateY(0);
+        }
+
+        .toolbar-btn.primary {
+            background: var(--bottle-green-pale);
+            border-color: var(--bottle-green-pale);
+        }
+
+        .toolbar-btn.primary:hover {
+            background: var(--bottle-green-very-pale);
+        }
+
+        .toolbar-btn.danger {
+            background: rgba(231, 111, 81, 0.8);
+            border-color: var(--warning-orange);
+        }
+
+        .toolbar-btn.danger:hover {
+            background: var(--warning-orange);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: white;
+            font-size: 13px;
+            padding: 8px 14px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.saved {
+            background: var(--bottle-green-very-pale);
+        }
+
+        .status-dot.unsaved {
+            background: var(--warning-orange);
+            animation: pulse-warning 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes pulse-warning {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.2); }
+        }
+
+        .last-save {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 12px;
+        }
+
+        /* Container */
+        .container {
+            max-width: 900px;
+            margin: 100px auto 40px;
+            background: white;
+            padding: 60px 70px;
+            box-shadow: 0 10px 60px rgba(27, 67, 50, 0.15);
+            border-radius: 4px;
+        }
+
+        /* Editable zones */
+        [contenteditable="true"] {
+            outline: none;
+            border-radius: 3px;
+            transition: all 0.2s ease;
+            padding: 2px 4px;
+            margin: -2px -4px;
+        }
+
+        [contenteditable="true"]:hover {
+            background: var(--bottle-green-bg);
+            box-shadow: inset 0 0 0 2px var(--bottle-green-lighter);
+        }
+
+        [contenteditable="true"]:focus {
+            background: #fff;
+            box-shadow: inset 0 0 0 2px var(--bottle-green);
+        }
+
+        /* Typography */
+        .document-title {
+            text-align: center;
+            font-size: 22pt;
+            font-weight: bold;
+            color: var(--bottle-green);
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .document-subtitle {
+            text-align: center;
+            font-size: 14pt;
+            font-weight: bold;
+            color: var(--bottle-green-light);
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 14pt;
+            font-weight: bold;
+            color: var(--bottle-green);
+            margin: 40px 0 25px;
+            text-decoration: underline;
+            text-underline-offset: 4px;
+        }
+
+        .titre-principal {
+            text-align: center;
+            font-size: 13pt;
+            font-weight: bold;
+            color: var(--bottle-green);
+            background: var(--bottle-green-bg);
+            padding: 12px 20px;
+            margin: 35px 0 20px;
+            border-left: 4px solid var(--bottle-green);
+        }
+
+        .article-title {
+            font-size: 12pt;
+            font-weight: bold;
+            color: var(--bottle-green-light);
+            margin: 30px 0 15px;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .sub-article-title {
+            font-size: 11pt;
+            font-weight: bold;
+            color: var(--text-medium);
+            margin: 20px 0 10px;
+        }
+
+        .paragraph {
+            text-align: justify;
+            margin-bottom: 12px;
+            text-indent: 0;
+        }
+
+        .party-name {
+            font-weight: bold;
+            color: var(--bottle-green);
+        }
+
+        .highlight {
+            font-weight: bold;
+            color: var(--bottle-green-light);
+        }
+
+        .important {
+            font-weight: bold;
+        }
+
+        /* Lists */
+        ul, ol {
+            margin: 10px 0 15px 25px;
+            padding-left: 20px;
+        }
+
+        li {
+            margin-bottom: 8px;
+            text-align: justify;
+        }
+
+        ol.roman {
+            list-style-type: lower-roman;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 11pt;
+        }
+
+        th, td {
+            border: 1px solid var(--bottle-green-light);
+            padding: 10px 12px;
+            text-align: left;
+        }
+
+        th {
+            background: var(--bottle-green);
+            color: white;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        td {
+            background: white;
+        }
+
+        tr:nth-child(even) td {
+            background: var(--bottle-green-bg);
+        }
+
+        tr.total td {
+            background: var(--bottle-green-light);
+            color: white;
+            font-weight: bold;
+        }
+
+        td.number {
+            text-align: center;
+        }
+
+        /* Signature blocks */
+        .signatures-section {
+            margin-top: 60px;
+            page-break-inside: avoid;
+        }
+
+        .signature-block {
+            margin: 40px 0;
+            padding: 20px;
+            border: 1px dashed var(--bottle-green-lighter);
+            border-radius: 8px;
+            background: var(--cream);
+        }
+
+        .signature-name {
+            font-weight: bold;
+            color: var(--bottle-green);
+            margin-bottom: 10px;
+        }
+
+        .signature-line {
+            margin-top: 30px;
+            border-bottom: 1px solid var(--text-dark);
+            width: 70%;
+        }
+
+        /* Toast notifications */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 16px 24px;
+            border-radius: 10px;
+            color: white;
+            font-weight: 500;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+            z-index: 2000;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.success {
+            background: linear-gradient(135deg, var(--bottle-green) 0%, var(--bottle-green-light) 100%);
+        }
+
+        .toast.error {
+            background: linear-gradient(135deg, #c0392b 0%, var(--warning-orange) 100%);
+        }
+
+        .toast.info {
+            background: linear-gradient(135deg, #2980b9 0%, #3498db 100%);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 450px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal h3 {
+            color: var(--bottle-green);
+            margin-bottom: 15px;
+        }
+
+        .modal p {
+            color: var(--text-medium);
+            margin-bottom: 25px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .modal-btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .modal-btn.confirm {
+            background: var(--warning-orange);
+            color: white;
+        }
+
+        .modal-btn.cancel {
+            background: var(--bottle-green-bg);
+            color: var(--bottle-green);
+        }
+
+        .modal-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* Print styles */
+        @media print {
+            .toolbar, .toast, .modal-overlay {
+                display: none !important;
+            }
+
+            .container {
+                margin: 0;
+                padding: 40px;
+                box-shadow: none;
+                max-width: 100%;
+            }
+
+            body {
+                background: white;
+            }
+
+            [contenteditable="true"]:hover,
+            [contenteditable="true"]:focus {
+                background: transparent;
+                box-shadow: none;
+            }
+
+            .titre-principal {
+                background: #f0f0f0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            th {
+                background: #1B4332 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .toolbar {
+                padding: 10px 15px;
+            }
+
+            .toolbar-btn {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+
+            .toolbar-btn span.btn-text {
+                display: none;
+            }
+
+            .container {
+                margin: 80px 10px 20px;
+                padding: 30px 25px;
+            }
+
+            .document-title {
+                font-size: 18pt;
+            }
+
+            table {
+                font-size: 10pt;
+            }
+
+            th, td {
+                padding: 6px 8px;
+            }
+        }
+
+        /* Version indicator */
+        .version-banner {
+            background: var(--bottle-green-bg);
+            border: 1px solid var(--bottle-green-lighter);
+            border-radius: 8px;
+            padding: 10px 15px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: var(--bottle-green);
+        }
+
+        .version-banner.original {
+            background: #fff3cd;
+            border-color: #ffc107;
+            color: #856404;
+        }
+
+        .version-banner .icon {
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Toolbar -->
+    <div class="toolbar">
+        <div class="toolbar-left">
+            <button class="toolbar-btn primary" onclick="saveCurrentVersion()" title="Sauvegarder les modifications">
+                💾 <span class="btn-text">Sauvegarder</span>
+            </button>
+            <button class="toolbar-btn" onclick="window.print()" title="Imprimer ou sauvegarder en PDF">
+                🖨️ <span class="btn-text">Imprimer/PDF</span>
+            </button>
+            <button class="toolbar-btn" onclick="exportAsHTML()" title="Télécharger le fichier HTML">
+                📥 <span class="btn-text">Télécharger HTML</span>
+            </button>
+            <button class="toolbar-btn danger" onclick="confirmRestore()" title="Restaurer la version originale">
+                🔄 <span class="btn-text">Restaurer</span>
+            </button>
+        </div>
+        <div class="toolbar-right">
+            <div class="status-indicator">
+                <span class="status-dot saved" id="statusDot"></span>
+                <span id="statusText">Sauvegardé</span>
+            </div>
+            <div class="last-save" id="lastSaveTime">
+                ℹ️ Version originale
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de confirmation -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <h3>⚠️ Restaurer la version originale ?</h3>
+            <p>Cette action supprimera toutes vos modifications. Cette opération est irréversible.</p>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="closeModal()">Annuler</button>
+                <button class="modal-btn confirm" onclick="restoreOriginalVersion()">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div class="toast" id="toast"></div>
+
+    <!-- Document content -->
+    <div class="container" id="documentContainer">
+        <!-- Version banner -->
+        <div class="version-banner" id="versionBanner">
+            <span class="icon">📄</span>
+            <span id="versionText">Version originale</span>
+        </div>
+
+        <!-- TITRE PRINCIPAL -->
+        <div class="document-title" contenteditable="true">CONVENTION D'ASSOCIÉS</div>
+        <div class="document-subtitle" contenteditable="true">Portant création de la société « OUAZZANE HOSPITALITY » SARL</div>
+
+        <!-- ENTRE LES SOUSSIGNÉS -->
+        <div class="section-title" contenteditable="true">ENTRE LES SOUSSIGNÉS</div>
+
+        <!-- Partie 1 -->
+        <p class="paragraph"><span class="party-name" contenteditable="true">1. Monsieur Abdelmalik HOUNAIN</span></p>
+        <p class="paragraph" contenteditable="true">Citoyen marocain, titulaire de la Carte d'Identité Nationale n° G91028, valable jusqu'au 23 mai 2028,</p>
+        <p class="paragraph" contenteditable="true">Né le 3 mai 1961,</p>
+        <p class="paragraph" contenteditable="true">Demeurant : Quartier Riad Al Andalous, Villa n° 4, Immeuble 33, Appartement 18, Quartier Riad, Rabat, Maroc.</p>
+        <p class="paragraph" contenteditable="true">Ci-après dénommé « <span class="highlight">AH</span> » ou « la Première Partie »,</p>
+
+        <!-- Partie 2 -->
+        <p class="paragraph"><span class="party-name" contenteditable="true">2. Monsieur Karim EL FEKKAK</span></p>
+        <p class="paragraph" contenteditable="true">Citoyen marocain, titulaire de la Carte d'Identité Nationale n° BE524429,</p>
+        <p class="paragraph" contenteditable="true">Ci-après dénommé « <span class="highlight">KEF</span> » ou « la Deuxième Partie »,</p>
+
+        <!-- Partie 3 -->
+        <p class="paragraph"><span class="party-name" contenteditable="true">3. Monsieur Anass TAHIRI</span></p>
+        <p class="paragraph" contenteditable="true">Citoyen marocain, titulaire de la Carte d'Identité Nationale n° [À COMPLÉTER],</p>
+        <p class="paragraph" contenteditable="true">Ci-après dénommé « <span class="highlight">AT</span> » ou « la Troisième Partie ».</p>
+
+        <p class="paragraph" contenteditable="true">Ci-après désignés individuellement « la Partie » et collectivement « les Parties » ou « les Associés ».</p>
+
+        <!-- PRÉAMBULE -->
+        <div class="section-title" contenteditable="true">PRÉAMBULE</div>
+
+        <p class="paragraph" contenteditable="true">Les Parties ont souhaité, par la présente convention, définir leurs droits et obligations respectifs dans le cadre de la création et du fonctionnement d'une société à responsabilité limitée destinée à développer un projet hôtelier dans la ville de Ouazzane.</p>
+
+        <p class="paragraph" contenteditable="true">Monsieur Abdelmalik HOUNAIN déclare être propriétaire de deux parcelles de terrain situées à Ouazzane, dont les caractéristiques sont les suivantes :</p>
+
+        <div class="sub-article-title" contenteditable="true">Parcelle 1 – « Jnane Bahlal »</div>
+        <ul>
+            <li contenteditable="true">Titre foncier n° 30/30810</li>
+            <li contenteditable="true">Localisation : Province de Sidi Kacem, ville de Ouazzane, lieu-dit « Bouhlal »</li>
+            <li contenteditable="true">Superficie : Soixante-seize ares et trente-neuf centiares (76 a 39 ca)</li>
+            <li contenteditable="true">Nature : Terrain agricole planté d'oliviers</li>
+            <li contenteditable="true">Charge : Voie publique d'une largeur de six (6) mètres (entre les bornes B1-B13 et B4-B5), inscrite sur le titre foncier en date du 30 juin 2009 (registre 48, n° 1876)</li>
+        </ul>
+
+        <p class="paragraph" contenteditable="true">Cette parcelle a fait l'objet d'une autorisation de construire un projet hôtelier délivrée le 26 octobre 2023, par Arrêté n° 877 valant Permis de Construire n° 02/ت/20, avec un Coefficient d'Occupation du Sol (COS) de 1,1 et un Coefficient d'Utilisation du Sol (CUS) de 0,5.</p>
+
+        <p class="paragraph" contenteditable="true">Monsieur Abdelmalik HOUNAIN reconnaît expressément que, conformément aux dispositions de l'autorisation de construire et notamment de son article 14, <span class="important">ledit permis de construire est devenu caduc</span>, les travaux prévus n'ayant pas été entamés dans le délai légal d'une (1) année suivant la date de sa délivrance.</p>
+
+        <div class="sub-article-title" contenteditable="true">Parcelle 2 – « Jnane Abdelkader El Khanjali »</div>
+        <ul>
+            <li contenteditable="true">Superficie totale : Environ cinq mille cent quatre-vingt-trois mètres carrés (5 183 m²)</li>
+            <li contenteditable="true">Statut foncier : Réquisition d'immatriculation déposée le 21 octobre 2021 à la Conservation Foncière de Sidi Kacem sous le n° R46029/30/</li>
+        </ul>
+
+        <p class="paragraph" contenteditable="true">C'est dans ce contexte que les Parties ont convenu de ce qui suit :</p>
+
+        <!-- TITRE I -->
+        <div class="titre-principal" contenteditable="true">TITRE I – CRÉATION DE LA SOCIÉTÉ</div>
+
+        <div class="article-title" contenteditable="true">ARTICLE 1 – OBJET DE LA CONVENTION</div>
+        <p class="paragraph" contenteditable="true">La présente convention a pour objet de définir les modalités et conditions de création d'une société à responsabilité limitée (SARL) dénommée « OUAZZANE HOSPITALITY » (ci-après « la Société » ou « la NewCo »), ainsi que les droits et obligations des Parties en leur qualité d'associés fondateurs.</p>
+        <p class="paragraph" contenteditable="true">Elle régit également les apports des Associés, la gouvernance de la Société, le plan d'action à mettre en œuvre et les modalités de remboursement des comptes courants d'associés.</p>
+
+        <div class="article-title" contenteditable="true">ARTICLE 2 – FORME JURIDIQUE ET CARACTÉRISTIQUES DE LA SOCIÉTÉ</div>
+
+        <div class="sub-article-title" contenteditable="true">2.1. Forme juridique</div>
+        <p class="paragraph" contenteditable="true">La Société sera constituée sous la forme d'une Société à Responsabilité Limitée (SARL), régie par les dispositions de la loi n° 5-96 sur la société en nom collectif, la société en commandite simple, la société en commandite par actions, la société à responsabilité limitée et la société en participation, telle que modifiée et complétée.</p>
+
+        <div class="sub-article-title" contenteditable="true">2.2. Dénomination sociale</div>
+        <p class="paragraph" contenteditable="true">La Société sera dénommée : « <span class="highlight">OUAZZANE HOSPITALITY</span> ».</p>
+
+        <div class="sub-article-title" contenteditable="true">2.3. Siège social</div>
+        <p class="paragraph" contenteditable="true">Le siège social de la Société sera établi à Casablanca, à une adresse qui sera déterminée lors de la constitution.</p>
+
+        <div class="sub-article-title" contenteditable="true">2.4. Capital social</div>
+        <p class="paragraph" contenteditable="true">Le capital social sera fixé à la somme de CENT MILLE DIRHAMS (100 000 DHS), divisé en parts sociales de valeur nominale égale.</p>
+
+        <div class="sub-article-title" contenteditable="true">2.5. Répartition du capital</div>
+        <p class="paragraph" contenteditable="true">Le capital social sera réparti entre les Associés comme suit :</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th contenteditable="true">Associé</th>
+                    <th contenteditable="true">Participation</th>
+                    <th contenteditable="true">Montant (DHS)</th>
+                    <th contenteditable="true">Parts sociales</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td contenteditable="true">M. Karim EL FEKKAK (KEF)</td>
+                    <td class="number" contenteditable="true">34%</td>
+                    <td class="number" contenteditable="true">34 000</td>
+                    <td class="number" contenteditable="true">340</td>
+                </tr>
+                <tr>
+                    <td contenteditable="true">M. Anass TAHIRI (AT)</td>
+                    <td class="number" contenteditable="true">33%</td>
+                    <td class="number" contenteditable="true">33 000</td>
+                    <td class="number" contenteditable="true">330</td>
+                </tr>
+                <tr>
+                    <td contenteditable="true">M. Abdelmalik HOUNAIN (AH)</td>
+                    <td class="number" contenteditable="true">33%</td>
+                    <td class="number" contenteditable="true">33 000</td>
+                    <td class="number" contenteditable="true">330</td>
+                </tr>
+                <tr class="total">
+                    <td contenteditable="true">TOTAL</td>
+                    <td class="number" contenteditable="true">100%</td>
+                    <td class="number" contenteditable="true">100 000</td>
+                    <td class="number" contenteditable="true">1 000</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="sub-article-title" contenteditable="true">2.6. Objet social</div>
+        <p class="paragraph" contenteditable="true">La Société aura pour objet principal le développement, la construction et l'exploitation d'un établissement hôtelier de catégorie cinq (5) étoiles avec des résidences immobilières adossées (RIA) dans la ville de Ouazzane, ainsi que toutes activités connexes.</p>
+
+        <div class="article-title" contenteditable="true">ARTICLE 3 – GÉRANCE</div>
+
+        <div class="sub-article-title" contenteditable="true">3.1. Désignation des gérants</div>
+        <p class="paragraph" contenteditable="true">La Société sera dirigée par deux co-gérants :</p>
+        <ul>
+            <li contenteditable="true">Monsieur Abdelmalik HOUNAIN</li>
+            <li contenteditable="true">Monsieur Anass TAHIRI</li>
+        </ul>
+
+        <div class="sub-article-title" contenteditable="true">3.2. Mode de signature</div>
+        <p class="paragraph" contenteditable="true">La signature des gérants sera <span class="important">conjointe</span> pour tous les actes engageant la Société.</p>
+
+        <div class="sub-article-title" contenteditable="true">3.3. Limitations des pouvoirs</div>
+        <p class="paragraph" contenteditable="true">Des limitations aux pouvoirs des gérants seront définies dans les statuts de la Société. Ces limitations porteront notamment sur :</p>
+        <ul>
+            <li contenteditable="true">Les engagements financiers au-delà d'un certain seuil à définir ;</li>
+            <li contenteditable="true">Les acquisitions ou cessions d'actifs immobiliers ;</li>
+            <li contenteditable="true">Les emprunts et garanties ;</li>
+            <li contenteditable="true">Toute décision stratégique relative au projet hôtelier.</li>
+        </ul>
+
+        <!-- TITRE II -->
+        <div class="titre-principal" contenteditable="true">TITRE II – APPORTS EN COMPTE COURANT D'ASSOCIÉS</div>
+
+        <div class="article-title" contenteditable="true">ARTICLE 4 – APPORTS DE MONSIEUR ABDELMALIK HOUNAIN</div>
+
+        <div class="sub-article-title" contenteditable="true">4.1. Nature de l'apport</div>
+        <p class="paragraph" contenteditable="true">Monsieur Abdelmalik HOUNAIN s'engage à apporter à la Société, immédiatement à sa création, l'intégralité de ses droits de propriété relatifs aux deux parcelles de terrain décrites au préambule de la présente convention, à savoir :</p>
+        <ul>
+            <li contenteditable="true">La parcelle dénommée « Jnane Bahlal », objet du titre foncier n° 30/30810 ;</li>
+            <li contenteditable="true">La parcelle dénommée « Jnane Abdelkader El Khanjali », objet de la réquisition d'immatriculation n° R46029/30/.</li>
+        </ul>
+
+        <div class="sub-article-title" contenteditable="true">4.2. Valorisation</div>
+        <p class="paragraph" contenteditable="true">Ces apports seront constatés dans les livres comptables de la Société sous forme de compte courant d'associé (CCA) pour un montant total de <span class="highlight">TROIS MILLIONS DE DIRHAMS (3 000 000 DHS)</span>.</p>
+
+        <div class="sub-article-title" contenteditable="true">4.3. Garanties</div>
+        <p class="paragraph" contenteditable="true">Monsieur Abdelmalik HOUNAIN déclare et garantit :</p>
+        <ol class="roman">
+            <li contenteditable="true">Qu'il est le seul et unique propriétaire des parcelles susvisées ;</li>
+            <li contenteditable="true">Que ces parcelles sont libres de toute hypothèque, gage, nantissement ou autre charge, à l'exception de la servitude de voie publique mentionnée au préambule ;</li>
+            <li contenteditable="true">Qu'aucun litige, contentieux ou procédure judiciaire ou administrative n'affecte ces parcelles ;</li>
+            <li contenteditable="true">Qu'il dispose de la capacité juridique nécessaire pour effectuer ce transfert.</li>
+        </ol>
+
+        <div class="article-title" contenteditable="true">ARTICLE 5 – APPORTS DE MONSIEUR KARIM EL FEKKAK</div>
+        <p class="paragraph" contenteditable="true">Monsieur Karim EL FEKKAK s'engage à apporter à la Société, immédiatement à sa création, un apport en numéraire d'un montant de DEUX CENT CINQUANTE MILLE DIRHAMS (250 000 DHS).</p>
+        <p class="paragraph" contenteditable="true">Cet apport sera constaté dans les livres comptables de la Société sous forme de compte courant d'associé (CCA).</p>
+
+        <div class="article-title" contenteditable="true">ARTICLE 6 – APPORTS DE MONSIEUR ANASS TAHIRI</div>
+        <p class="paragraph" contenteditable="true">Monsieur Anass TAHIRI s'engage à apporter à la Société, immédiatement à sa création, un apport en numéraire d'un montant de DEUX CENT CINQUANTE MILLE DIRHAMS (250 000 DHS).</p>
+        <p class="paragraph" contenteditable="true">Cet apport sera constaté dans les livres comptables de la Société sous forme de compte courant d'associé (CCA).</p>
+
+        <div class="article-title" contenteditable="true">ARTICLE 7 – RÉCAPITULATIF DES COMPTES COURANTS D'ASSOCIÉS</div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th contenteditable="true">Associé</th>
+                    <th contenteditable="true">Nature</th>
+                    <th contenteditable="true">Montant CCA (DHS)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td contenteditable="true">M. Abdelmalik HOUNAIN</td>
+                    <td class="number" contenteditable="true">Immobilier</td>
+                    <td class="number" contenteditable="true">3 000 000</td>
+                </tr>
+                <tr>
+                    <td contenteditable="true">M. Karim EL FEKKAK</td>
+                    <td class="number" contenteditable="true">Numéraire</td>
+                    <td class="number" contenteditable="true">250 000</td>
+                </tr>
+                <tr>
+                    <td contenteditable="true">M. Anass TAHIRI</td>
+                    <td class="number" contenteditable="true">Numéraire</td>
+                    <td class="number" contenteditable="true">250 000</td>
+                </tr>
+                <tr class="total">
+                    <td contenteditable="true" colspan="2">TOTAL CCA</td>
+                    <td class="number" contenteditable="true">3 500 000</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- TITRE III -->
+        <div class="titre-principal" contenteditable="true">TITRE III – PLAN D'ACTION</div>
+
+        <div class="article-title" contenteditable="true">ARTICLE 8 – ENGAGEMENTS POST-TRANSFERT</div>
+        <p class="paragraph" contenteditable="true">Immédiatement après le transfert effectif et définitif de la propriété des deux parcelles à la Société, les Associés conviennent de diriger conjointement leurs efforts afin de finaliser les démarches suivantes :</p>
+        <ol>
+            <li contenteditable="true">L'obtention de l'autorisation de construire et d'exploiter un Hôtel de catégorie cinq (5) étoiles avec Résidences Immobilières Adossées (RIA), ainsi que leur classement provisoire auprès des autorités compétentes ;</li>
+            <li contenteditable="true">La négociation et la signature d'une convention d'investissement avec l'État marocain, portant sur les avantages fiscaux et financiers liés au projet ;</li>
+            <li contenteditable="true">La négociation et la signature d'une convention d'investissement avec la Région, aux fins d'obtenir des aides et subventions complémentaires ;</li>
+            <li contenteditable="true">La négociation et la signature d'une convention de financement avec Attijariwafa Bank pour le financement du projet hôtelier.</li>
+        </ol>
+
+        <div class="article-title" contenteditable="true">ARTICLE 9 – RÉPARTITION DES TÂCHES</div>
+        <p class="paragraph" contenteditable="true">Les Parties conviennent que les tâches et responsabilités relatives à la mise en œuvre du plan d'action seront réparties comme suit, sauf accord contraire entre les Associés :</p>
+        <ul>
+            <li contenteditable="true">M. Abdelmalik HOUNAIN : Relations avec les autorités locales et régionales, démarches administratives relatives au foncier et aux autorisations d'urbanisme ;</li>
+            <li contenteditable="true">M. Karim EL FEKKAK : Relations avec les partenaires financiers, négociation des conventions d'investissement et de financement ;</li>
+            <li contenteditable="true">M. Anass TAHIRI : Coordination du projet, suivi technique et opérationnel.</li>
+        </ul>
+
+        <!-- TITRE IV -->
+        <div class="titre-principal" contenteditable="true">TITRE IV – REMBOURSEMENT DU COMPTE COURANT D'ASSOCIÉ DE M. HOUNAIN</div>
+
+        <div class="article-title" contenteditable="true">ARTICLE 10 – MODALITÉS DE REMBOURSEMENT</div>
+        <p class="paragraph" contenteditable="true">Les Associés conviennent que le remboursement du compte courant d'associé de Monsieur Abdelmalik HOUNAIN, d'un montant total de TROIS MILLIONS DE DIRHAMS (3 000 000 DHS), s'effectuera selon l'échéancier suivant :</p>
+
+        <div class="sub-article-title" contenteditable="true">10.1. Premier remboursement – 300 000 DHS</div>
+        <p class="paragraph" contenteditable="true"><span class="important">Condition déclenchante :</span> Transfert effectif et définitif de la propriété des deux parcelles à la Société.</p>
+        <p class="paragraph" contenteditable="true"><span class="important">Montant :</span> TROIS CENT MILLE DIRHAMS (300 000 DHS).</p>
+        <p class="paragraph" contenteditable="true"><span class="important">Échéance :</span> Immédiatement après le transfert susvisé.</p>
+
+        <div class="sub-article-title" contenteditable="true">10.2. Deuxième remboursement – 800 000 DHS maximum</div>
+        <p class="paragraph" contenteditable="true"><span class="important">Conditions déclenchantes cumulatives :</span></p>
+        <ol class="roman">
+            <li contenteditable="true">Obtention par la Société des autorisations de construire et d'exploiter l'hôtel et les RIA ;</li>
+            <li contenteditable="true">Obtention du classement provisoire de l'établissement hôtelier et des RIA ;</li>
+            <li contenteditable="true">Signature des conventions d'investissement avec l'État et la Région ;</li>
+            <li contenteditable="true">Signature de la convention de financement avec Attijariwafa Bank.</li>
+        </ol>
+        <p class="paragraph" contenteditable="true"><span class="important">Montant maximum :</span> HUIT CENT MILLE DIRHAMS (800 000 DHS).</p>
+        <p class="paragraph" contenteditable="true"><span class="important">Modalités :</span> Ce remboursement sera effectué par déblocage des fonds sur le compte de la Société ouvert auprès d'Attijariwafa Bank.</p>
+        <p class="paragraph" contenteditable="true"><span class="important">Affectation exclusive :</span> Ce remboursement servira exclusivement au remboursement de la créance de Monsieur Abdelmalik HOUNAIN (et/ou de ses sociétés) auprès d'Attijariwafa Bank, afin de permettre le déblocage effectif du financement du projet. L'objectif unique de ce remboursement est le déblocage du financement du projet.</p>
+
+        <div class="sub-article-title" contenteditable="true">10.3. Troisième remboursement – Reliquat (1 900 000 DHS)</div>
+        <p class="paragraph" contenteditable="true"><span class="important">Condition déclenchante :</span> Réalisation effective de l'investissement hôtelier.</p>
+        <p class="paragraph" contenteditable="true"><span class="important">Montant :</span> Le reliquat du CCA, soit UN MILLION NEUF CENT MILLE DIRHAMS (1 900 000 DHS).</p>
+        <p class="paragraph" contenteditable="true"><span class="important">Échéance :</span> Lorsque la situation de trésorerie de la Société le permettra.</p>
+        <p class="paragraph" contenteditable="true"><span class="important">Priorité :</span> Ce remboursement sera prioritaire sur toute distribution de dividendes aux Associés.</p>
+
+        <div class="article-title" contenteditable="true">ARTICLE 11 – RÉCAPITULATIF DE L'ÉCHÉANCIER</div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th contenteditable="true">Phase</th>
+                    <th contenteditable="true">Condition déclenchante</th>
+                    <th contenteditable="true">Montant (DHS)</th>
+                    <th contenteditable="true">Cumul</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="number" contenteditable="true">1er</td>
+                    <td contenteditable="true">Transfert effectif de propriété</td>
+                    <td class="number" contenteditable="true">300 000</td>
+                    <td class="number" contenteditable="true">300 000</td>
+                </tr>
+                <tr>
+                    <td class="number" contenteditable="true">2ème</td>
+                    <td contenteditable="true">Autorisations + Conventions + Financement</td>
+                    <td class="number" contenteditable="true">800 000 max</td>
+                    <td class="number" contenteditable="true">1 100 000</td>
+                </tr>
+                <tr>
+                    <td class="number" contenteditable="true">3ème</td>
+                    <td contenteditable="true">Réalisation de l'investissement</td>
+                    <td class="number" contenteditable="true">1 900 000</td>
+                    <td class="number" contenteditable="true">3 000 000</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- TITRE V -->
+        <div class="titre-principal" contenteditable="true">TITRE V – GOUVERNANCE ET FONCTIONNEMENT</div>
+
+        <div class="article-title" contenteditable="true">ARTICLE 12 – DÉCISIONS COLLECTIVES</div>
+
+        <div class="sub-article-title" contenteditable="true">12.1. Décisions ordinaires</div>
+        <p class="paragraph" contenteditable="true">Les décisions ordinaires relatives à la gestion courante de la Société sont prises par les gérants dans le cadre de leurs pouvoirs, sous réserve des limitations prévues aux statuts.</p>
+
+        <div class="sub-article-title" contenteditable="true">12.2. Décisions extraordinaires</div>
+        <p class="paragraph" contenteditable="true">Les décisions suivantes nécessitent l'accord unanime de tous les Associés :</p>
+        <ul>
+            <li contenteditable="true">Modification des statuts ;</li>
+            <li contenteditable="true">Augmentation ou réduction du capital social ;</li>
+            <li contenteditable="true">Fusion, scission ou dissolution de la Société ;</li>
+            <li contenteditable="true">Cession ou nantissement des actifs immobiliers ;</li>
+            <li contenteditable="true">Emprunts excédant un montant à définir dans les statuts ;</li>
+            <li contenteditable="true">Admission de nouveaux associés.</li>
+        </ul>
+
+        <div class="article-title" contenteditable="true">ARTICLE 13 – CESSION DE PARTS SOCIALES</div>
+
+        <div class="sub-article-title" contenteditable="true">13.1. Droit de préemption</div>
+        <p class="paragraph" contenteditable="true">En cas de projet de cession de parts sociales par un Associé à un tiers, les autres Associés bénéficient d'un droit de préemption leur permettant d'acquérir les parts cédées aux mêmes conditions que celles proposées au tiers.</p>
+        <p class="paragraph" contenteditable="true">L'Associé cédant devra notifier son projet de cession aux autres Associés par lettre recommandée avec accusé de réception. Les Associés bénéficiaires du droit de préemption disposeront d'un délai de trente (30) jours à compter de la réception de cette notification pour exercer leur droit.</p>
+
+        <div class="sub-article-title" contenteditable="true">13.2. Agrément</div>
+        <p class="paragraph" contenteditable="true">Toute cession de parts sociales à un tiers non associé est soumise à l'agrément préalable de l'assemblée des Associés statuant à l'unanimité.</p>
+
+        <div class="sub-article-title" contenteditable="true">13.3. Clause de sortie conjointe (Tag-Along)</div>
+        <p class="paragraph" contenteditable="true">En cas de cession par un Associé de plus de cinquante pour cent (50%) de ses parts sociales à un tiers, les autres Associés ont le droit de céder leurs propres parts au même cessionnaire, aux mêmes conditions.</p>
+
+        <div class="sub-article-title" contenteditable="true">13.4. Clause d'entraînement (Drag-Along)</div>
+        <p class="paragraph" contenteditable="true">En cas d'offre d'acquisition portant sur l'intégralité des parts sociales de la Société, si les Associés détenant au moins soixante-six pour cent (66%) du capital acceptent l'offre, ils pourront contraindre les autres Associés à céder leurs parts aux mêmes conditions.</p>
+
+        <div class="article-title" contenteditable="true">ARTICLE 14 – CONFIDENTIALITÉ</div>
+        <p class="paragraph" contenteditable="true">Chaque Partie s'engage à traiter comme strictement confidentielle toute information relative à la Société, au projet hôtelier, aux autres Parties et à la présente convention.</p>
+        <p class="paragraph" contenteditable="true">Cette obligation de confidentialité perdurera pendant toute la durée de la Société et pendant une période de cinq (5) ans suivant la cessation, pour quelque cause que ce soit, de la qualité d'associé.</p>
+
+        <div class="article-title" contenteditable="true">ARTICLE 15 – NON-CONCURRENCE</div>
+        <p class="paragraph" contenteditable="true">Pendant la durée de leur participation au capital de la Société et pendant une période de deux (2) ans suivant leur sortie, les Associés s'interdisent de :</p>
+        <ul>
+            <li contenteditable="true">Développer, directement ou indirectement, un projet hôtelier concurrent dans la région de Ouazzane et un rayon de cinquante (50) kilomètres ;</li>
+            <li contenteditable="true">Débaucher le personnel clé de la Société.</li>
+        </ul>
+
+        <!-- TITRE VI -->
+        <div class="titre-principal" contenteditable="true">TITRE VI – DISPOSITIONS DIVERSES</div>
+
+        <div class="article-title" contenteditable="true">ARTICLE 16 – DURÉE DE LA CONVENTION</div>
+        <p class="paragraph" contenteditable="true">La présente convention est conclue pour la durée de vie de la Société. Elle cessera de produire ses effets en cas de dissolution de la Société ou lorsqu'un Associé cessera de détenir des parts sociales dans la Société.</p>
+
+        <div class="article-title" contenteditable="true">ARTICLE 17 – FORCE MAJEURE</div>
+        <p class="paragraph" contenteditable="true">Aucune Partie ne sera tenue responsable de l'inexécution de ses obligations en cas de force majeure, au sens défini par la jurisprudence marocaine.</p>
+        <p class="paragraph" contenteditable="true">La Partie invoquant la force majeure devra en informer les autres Parties dans les meilleurs délais et prendre toutes les mesures raisonnables pour limiter les conséquences de l'événement.</p>
+
+        <div class="article-title" contenteditable="true">ARTICLE 18 – RÉSOLUTION DES CONFLITS</div>
+
+        <div class="sub-article-title" contenteditable="true">18.1. Médiation</div>
+        <p class="paragraph" contenteditable="true">En cas de différend relatif à l'interprétation ou à l'exécution de la présente convention, les Parties s'engagent à tenter de résoudre leur différend à l'amiable par voie de médiation avant tout recours judiciaire.</p>
+
+        <div class="sub-article-title" contenteditable="true">18.2. Juridiction compétente</div>
+        <p class="paragraph" contenteditable="true">À défaut de résolution amiable dans un délai de trente (30) jours, tout litige sera soumis à la compétence exclusive des tribunaux de Casablanca.</p>
+
+        <div class="article-title" contenteditable="true">ARTICLE 19 – DROIT APPLICABLE</div>
+        <p class="paragraph" contenteditable="true">La présente convention est régie par le droit marocain, et notamment par les dispositions du Dahir des Obligations et Contrats et de la loi n° 5-96 sur les sociétés commerciales.</p>
+
+        <div class="article-title" contenteditable="true">ARTICLE 20 – MODIFICATION DE LA CONVENTION</div>
+        <p class="paragraph" contenteditable="true">Toute modification de la présente convention devra faire l'objet d'un avenant écrit signé par l'ensemble des Parties.</p>
+
+        <div class="article-title" contenteditable="true">ARTICLE 21 – ÉLECTION DE DOMICILE</div>
+        <p class="paragraph" contenteditable="true">Pour l'exécution de la présente convention et de ses suites, les Parties font élection de domicile à leurs adresses respectives mentionnées en tête des présentes.</p>
+        <p class="paragraph" contenteditable="true">Tout changement d'adresse devra être notifié aux autres Parties par lettre recommandée avec accusé de réception.</p>
+
+        <div class="article-title" contenteditable="true">ARTICLE 22 – ANNEXES</div>
+        <p class="paragraph" contenteditable="true">Les annexes suivantes font partie intégrante de la présente convention :</p>
+        <ul>
+            <li contenteditable="true">Annexe 1 : Copie du titre foncier n° 30/30810 (Parcelle « Jnane Bahlal »)</li>
+            <li contenteditable="true">Annexe 2 : Copie de la réquisition d'immatriculation n° R46029/30/ (Parcelle « Jnane Abdelkader El Khanjali »)</li>
+            <li contenteditable="true">Annexe 3 : Copie de l'Arrêté n° 877 valant Permis de Construire n° 02/ت/20 (caduc)</li>
+            <li contenteditable="true">Annexe 4 : Plans cadastraux des parcelles</li>
+            <li contenteditable="true">Annexe 5 : Projet de statuts de la Société « OUAZZANE HOSPITALITY »</li>
+        </ul>
+
+        <!-- SIGNATURES -->
+        <div class="signatures-section">
+            <div class="section-title" contenteditable="true">SIGNATURES</div>
+
+            <p class="paragraph" contenteditable="true">Fait à Casablanca, le [DATE], en trois (3) exemplaires originaux, un pour chaque Partie.</p>
+            <p class="paragraph" contenteditable="true">Chaque Partie reconnaît avoir reçu un exemplaire original de la présente convention.</p>
+
+            <div class="signature-block">
+                <div class="signature-name" contenteditable="true">Pour Monsieur Abdelmalik HOUNAIN (AH)</div>
+                <p contenteditable="true">Lu et approuvé</p>
+                <div class="signature-line"></div>
+                <p style="margin-top: 5px; font-size: 10pt; color: #666;">Signature</p>
+            </div>
+
+            <div class="signature-block">
+                <div class="signature-name" contenteditable="true">Pour Monsieur Karim EL FEKKAK (KEF)</div>
+                <p contenteditable="true">Lu et approuvé</p>
+                <div class="signature-line"></div>
+                <p style="margin-top: 5px; font-size: 10pt; color: #666;">Signature</p>
+            </div>
+
+            <div class="signature-block">
+                <div class="signature-name" contenteditable="true">Pour Monsieur Anass TAHIRI (AT)</div>
+                <p contenteditable="true">Lu et approuvé</p>
+                <div class="signature-line"></div>
+                <p style="margin-top: 5px; font-size: 10pt; color: #666;">Signature</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // CONFIGURATION
+        // ============================================================
+        const STORAGE_KEY = 'convention_ouazzane_hospitality_v1';
+        const AUTO_SAVE_INTERVAL = 120000; // 2 minutes
+        let hasUnsavedChanges = false;
+        let originalContent = null;
+        let autoSaveTimer = null;
+
+        // ============================================================
+        // INITIALISATION
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Sauvegarder le contenu original
+            originalContent = document.getElementById('documentContainer').innerHTML;
+            
+            // Charger la version sauvegardée si elle existe
+            loadSavedVersion();
+            
+            // Configurer le suivi des modifications
+            trackChanges();
+            
+            // Démarrer l'auto-sauvegarde
+            startAutoSave();
+            
+            // Avertissement avant de quitter la page
+            window.addEventListener('beforeunload', function(e) {
+                if (hasUnsavedChanges) {
+                    e.preventDefault();
+                    e.returnValue = 'Vous avez des modifications non sauvegardées. Êtes-vous sûr de vouloir quitter ?';
+                }
+            });
+        });
+
+        // ============================================================
+        // CHARGEMENT DE LA VERSION SAUVEGARDÉE
+        // ============================================================
+        function loadSavedVersion() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    document.getElementById('documentContainer').innerHTML = data.content;
+                    updateVersionBanner(data.timestamp, false);
+                    updateLastSaveTime(data.timestamp);
+                    showToast('Version sauvegardée chargée', 'info');
+                } else {
+                    updateVersionBanner(null, true);
+                }
+            } catch (error) {
+                console.error('Erreur de chargement:', error);
+                updateVersionBanner(null, true);
+            }
+        }
+
+        // ============================================================
+        // SAUVEGARDE DE LA VERSION ACTUELLE
+        // ============================================================
+        function saveCurrentVersion() {
+            try {
+                const content = document.getElementById('documentContainer').innerHTML;
+                
+                // Validation : vérifier que le contenu n'est pas vide
+                if (!content || content.trim().length < 100) {
+                    showToast('Erreur : contenu invalide', 'error');
+                    return false;
+                }
+
+                const timestamp = new Date().toISOString();
+                const data = {
+                    content: content,
+                    timestamp: timestamp
+                };
+
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                
+                hasUnsavedChanges = false;
+                updateStatus(true);
+                updateVersionBanner(timestamp, false);
+                updateLastSaveTime(timestamp);
+                showToast('✓ Sauvegarde réussie', 'success');
+                return true;
+            } catch (error) {
+                console.error('Erreur de sauvegarde:', error);
+                if (error.name === 'QuotaExceededError') {
+                    showToast('Erreur : espace de stockage insuffisant', 'error');
+                } else {
+                    showToast('Erreur de sauvegarde', 'error');
+                }
+                return false;
+            }
+        }
+
+        // ============================================================
+        // RESTAURATION DE LA VERSION ORIGINALE
+        // ============================================================
+        function confirmRestore() {
+            document.getElementById('modalOverlay').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('show');
+        }
+
+        function restoreOriginalVersion() {
+            closeModal();
+            
+            if (originalContent) {
+                document.getElementById('documentContainer').innerHTML = originalContent;
+                localStorage.removeItem(STORAGE_KEY);
+                
+                hasUnsavedChanges = false;
+                updateStatus(true);
+                updateVersionBanner(null, true);
+                document.getElementById('lastSaveTime').textContent = 'ℹ️ Version originale';
+                
+                showToast('Version originale restaurée', 'success');
+            }
+        }
+
+        // ============================================================
+        // EXPORT EN HTML
+        // ============================================================
+        function exportAsHTML() {
+            const content = document.documentElement.outerHTML;
+            const blob = new Blob([content], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Convention_Ouazzane_Hospitality_' + formatDateForFile(new Date()) + '.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            showToast('Fichier HTML téléchargé', 'success');
+        }
+
+        // ============================================================
+        // SUIVI DES MODIFICATIONS
+        // ============================================================
+        function trackChanges() {
+            const container = document.getElementById('documentContainer');
+            
+            container.addEventListener('input', function() {
+                if (!hasUnsavedChanges) {
+                    hasUnsavedChanges = true;
+                    updateStatus(false);
+                }
+            });
+            
+            // Écouter les événements de collage
+            container.addEventListener('paste', function() {
+                setTimeout(function() {
+                    if (!hasUnsavedChanges) {
+                        hasUnsavedChanges = true;
+                        updateStatus(false);
+                    }
+                }, 10);
+            });
+        }
+
+        // ============================================================
+        // AUTO-SAUVEGARDE
+        // ============================================================
+        function startAutoSave() {
+            autoSaveTimer = setInterval(function() {
+                if (hasUnsavedChanges) {
+                    console.log('Auto-sauvegarde...');
+                    saveCurrentVersion();
+                }
+            }, AUTO_SAVE_INTERVAL);
+        }
+
+        // ============================================================
+        // MISE À JOUR DE L'INTERFACE
+        // ============================================================
+        function updateStatus(saved) {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            
+            if (saved) {
+                dot.className = 'status-dot saved';
+                text.textContent = 'Sauvegardé';
+            } else {
+                dot.className = 'status-dot unsaved';
+                text.textContent = 'Non sauvegardé';
+            }
+        }
+
+        function updateVersionBanner(timestamp, isOriginal) {
+            const banner = document.getElementById('versionBanner');
+            const text = document.getElementById('versionText');
+            
+            if (isOriginal) {
+                banner.className = 'version-banner original';
+                text.textContent = 'Version originale - Cliquez sur le texte pour le modifier';
+            } else {
+                banner.className = 'version-banner';
+                text.textContent = 'Version modifiée du ' + formatDate(new Date(timestamp));
+            }
+        }
+
+        function updateLastSaveTime(timestamp) {
+            const element = document.getElementById('lastSaveTime');
+            element.textContent = '💾 ' + formatDate(new Date(timestamp));
+        }
+
+        // ============================================================
+        // NOTIFICATIONS TOAST
+        // ============================================================
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast ' + type + ' show';
+            
+            setTimeout(function() {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // ============================================================
+        // UTILITAIRES
+        // ============================================================
+        function formatDate(date) {
+            const options = {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            };
+            return date.toLocaleDateString('fr-FR', options);
+        }
+
+        function formatDateForFile(date) {
+            return date.toISOString().slice(0, 10);
+        }
+    </script>
+</body>
+</html>
